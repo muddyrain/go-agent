@@ -90,8 +90,8 @@
 
 - 当前阶段：**二轮第三编：指标入门与 Go 语法就地巩固（先在教学服务验证）**
 - 当前路线决策：**旧一轮计划已关闭归档（`docs/archive/agenthub-plan-v1.md`）；二轮按缺口重新排课，R.1 起从标准库重走 HTTP。**
-- 已掌握（二轮）：**R.1、R.2、R.3.1、R.3.2（当前教学范围）、R.4.1、R.4.2、R.5.1、R.5.2、R.6.1、R.6.2、R.7.1、R.7.2、R.7.3.1、R.7.3.2、R.7.4、R.8.1、R.8.2、R.8.3、R.9.1、R.9.2、R.10.1、R.10.2、R.11.1、R.11.2、R.12.1、R.12.2、R.13.1、R.13.2、R.13.3、R.13.4、R.13.5、R.14.1（各自限定教学范围）**
-- 当前小节：**R.14.1 泛型筛选与闭包捕获已验收；下一步对照既有Eino节点的输入/输出类型与回调执行时机（未开始）。本节仅新泛型教学包，旧并发/SSE/Workflow与生产代码保持。**
+- 已掌握（二轮）：**R.1、R.2、R.3.1、R.3.2（当前教学范围）、R.4.1、R.4.2、R.5.1、R.5.2、R.6.1、R.6.2、R.7.1、R.7.2、R.7.3.1、R.7.3.2、R.7.4、R.8.1、R.8.2、R.8.3、R.9.1、R.9.2、R.10.1、R.10.2、R.11.1、R.11.2、R.12.1、R.12.2、R.13.1、R.13.2、R.13.3、R.13.4、R.13.5、R.14.1、R.14.2（各自限定教学范围）**
+- 当前小节：**R.14.2 Eino泛型输入输出与闭包节点已验收；下一步确认R.15真实小功能综合任务的目标与边界（未开始）。默认仅当前Eino对照实验，旧filter、并发及生产服务保持，不提前代做综合任务。**
 
 ### R.1 最小 HTTP 服务
 
@@ -656,3 +656,22 @@
 - Git检查点：主题 `feat(generics): 添加泛型筛选与闭包捕获示例`；仅新教学main.go、main_test.go、根计划与examples/README.md，核对敏感内容与暂存范围。.vscode/settings.json已核对无diff，不强造修改，不push；实际哈希以Git历史为准。
 - 官方参考：https://go.dev/ref/spec（Type parameter declarations、Function types/literals、Instantiations、Type inference、Appending to slices）；https://pkg.go.dev/strings（HasPrefix）；本机编译验证按现有模块声明，不用滚动文档新增语法升级依赖。
 - 下一步：把输入/输出类型关系与回调时机对照既有Eino NewWorkflow/InvokableLambda，再决定下一小节，不提前要求接模型或生产设施。
+
+#### R.14.2 Eino泛型输入输出与闭包节点
+
+- 状态：已掌握（当前单节点Eino类型/闭包对照教学范围）；用户核心与聚焦入口已保存，构造前缀与执行输入、Lambda函数值等概念补准后确认，正式测试/真实入口及反证通过。
+- 用户可见目标：上一节只观察同步filter，本节先构建Go/Ja两份同结构流程，第一行显示构建后节点尚未执行；三次Invoke显示Go筛选结果、Ja筛选结果、复用Go流程处理新列表。运行只七行当前实验输出，展示构造/执行时机与各构造闭包独立配置，不接模型。
+- 范围：用户新增examples/generics-from-scratch/workflow_demo.go，newPrefixWorkflow(ctx,prefix)返回Runnable[[]string,string]，runWorkflowDemo作构建与调用入口。既有三行实验原样保留为runFilterDemo，main只调用runWorkflowDemo；filter不改，助手只将旧main_test的调用目标改为runFilterDemo，并补workflow_demo_test。无依赖升级、不改既有proposal Workflow、HTTP、指标或会话存储。
+- 必要性与边界：复用现有filter，节点只筛选后Join，流程构造封装消除两份前缀流程的重复装配并隔离各次构造参数。本单节点普通业务直接调用函数就足够，Workflow在这里仅为对照已学Eino泛型接口和节点生命周期，不宣称为此筛选需求必须加框架，不扩展通用节点工厂或生产架构。
+- 类型关系：NewWorkflow[I,O]的I/O是整体流程输入/输出，当前I=[]string、O=string；Lambda的I/O是普通节点函数输入/输出，本节只有一个节点所以相同，多节点时不要求每个节点等于整体类型。InvokableLambda[[]string,string]接收func(context.Context,[]string)(string,error)并包装*Lambda，不执行传入函数；Runnable是接口非指针接口，Invoke按整体输入/输出类型约束使用。
+- 调用与闭包：构造函数每调用一次都有自己的prefix参数变量，selectAndJoin引用它；外围调用者的其他变量后续重新赋值不修改这份string形参。闭包可以随返回的Runnable保留可达变量，不依赖newPrefixWorkflow仍在执行。ctx形参是节点执行时Eino传入的本次ctx，遮蔽构建函数同名ctx而非强制捕获构建ctx；构建配置prefix与每次输入words分开，选中的数据不跨Invoke累计。所有用户调用未新建go，Eino内部调度不等同要求自己加goroutine。
+- 接线与错误：START→select_words→END，AddInput传全值，不映射字段；创建Workflow与Lambda、加节点和Compile均不执行筛选，Invoke才执行节点并用filter再Join。Go编译器检查Lambda函数签名与Invoke实参；包装Lambda后图边的类型冲突由Eino Compile发现，不能泛称全部Go编译期检查。%w区分select words执行阶段与compile prefix workflow构建阶段，核心返回error，演示入口打印并return；不Exit、不按错误文字分类。
+- 新标准库：strings.Join([]string,separator)将元素拼成一个string，分隔符只放元素之间，空列表返回空字符串；这是刻意[]string→string的类型变化，不是fmt默认打印切片。HasPrefix继续区分大小写，Go匹配Gopher但不匹配go；本节不重新带写filter实现，Println与%q复用已学。
+- 教材预验：此前project-only overlay教材/测试及旧main_test兼容副本的test/race/vet/build、真实入口和类型/构造执行/前缀反证通过；仅验证教材，不代替下列用户实现验收，临时材料不提交。
+- 正式测试：新增workflow_demo_test.go共七个测试，覆盖默认入口七行及执行次序、构建无节点输出且Invoke才执行、调用者前缀变量改变不影响既建流程、Go/Ja独立配置、顺序/重复/大小写/空输入/无匹配/空前缀与Join结果、取消后复用、构建ctx取消后用新ctx仍正常及八次并发独立Invoke。stdout捕获测试不t.Parallel，夹具内并发调用均等待完成后恢复；旧filter六个正式测试保留，main_test仅改一行调用目标。
+- 正式验证：当前教学包gofmt检查、go test -mod=readonly重复十次、go test -mod=readonly -race重复三次、go vet、临时路径go build及git diff --check通过；真实go run、go run -race及二进制均只有七行，构建提示先于节点日志，三次结果为Go, Gopher／Java／Golang，stderr空。验证范围仅当前教学包，不声称全仓库测试完成。
+- 正式反证：仅project-only overlay实际workflow_demo副本；[]int调用[]string Runnable及Lambda输出声明int与普通函数string不符被Go编译拒绝。[]int节点连接[]string START的源码可编译，但Eino Compile返回包装类型错误；构造内额外Invoke被构建测试发现，global可变前缀使Go流程错误使用Ja被配置独立测试发现，节点误捕获构建ctx被执行ctx测试发现。最后无overlay race通过；用户核心、正式测试、模块、旧并发及既有Workflow/HTTP/指标/会话哈希保持，临时材料不提交，所有临时进程结束，未启动服务。
+- 理解边界：InvokableLambda封装函数值，不是把已执行的结果封装，也不在包装时运行节点。前缀在newPrefixWorkflow构造时传入并由各次闭包引用；Invoke传本次单词列表，不重新传前缀。HasPrefix区分大小写；类型与调用时机已确认，不重复追加口试。
+- Git检查点：主题 `feat(generics): 添加 Eino 泛型节点与闭包配置示例`；仅main.go、main_test.go、workflow_demo.go、workflow_demo_test.go、根计划及examples/README.md。核对敏感内容与暂存范围，.vscode/settings.json无diff、不强造修改，不push；实际哈希以Git历史为准。
+- 官方参考：https://www.cloudwego.io/docs/eino/core_modules/chain_and_graph_orchestration/workflow_orchestration_framework/；https://www.cloudwego.io/docs/eino/core_modules/components/lambda_guide/；https://pkg.go.dev/strings（Join/HasPrefix）；接口另核对本机Eino v0.9.19源码，网页不作为升级依赖理由。
+- 下一步：确认R.15真实小功能综合任务的目标与边界后再开工，不提前代做或强迫无示例独立任务。

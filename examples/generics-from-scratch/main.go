@@ -16,7 +16,7 @@ func filter[T any](items []T, keep func(T) bool) []T {
 	return result
 }
 
-func main() {
+func runFilterDemo() {
 	numbers := []int{1, 3, 5, 7}
 	minimum := 3
 	// 创建函数值时不执行；每次调用时读取同一个minimum变量。
@@ -36,4 +36,8 @@ func main() {
 		return strings.HasPrefix(word, prefix)
 	})
 	fmt.Printf("泛型：前缀 %q，结果 %v\n", prefix, selectedWords)
+}
+
+func main() {
+	runWorkflowDemo()
 }

@@ -19,7 +19,7 @@ func TestGenericDemoOutput(t *testing.T) {
 	defer writer.Close()
 	os.Stdout = writer
 	defer func() { os.Stdout = original }()
-	main()
+	runFilterDemo()
 	os.Stdout = original
 	if err := writer.Close(); err != nil {
 		t.Fatal(err)
