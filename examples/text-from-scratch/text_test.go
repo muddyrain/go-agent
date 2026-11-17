@@ -144,7 +144,8 @@ func TestTextDemoOutput(t *testing.T) {
 	defer writer.Close()
 	os.Stdout = writer
 	defer func() { os.Stdout = original }()
-	main()
+	// 直接验证离线演示；main负责进程级flag解析，交给真实入口验证。
+	runTextDemo()
 	os.Stdout = original
 	if err := writer.Close(); err != nil {
 		t.Fatal(err)

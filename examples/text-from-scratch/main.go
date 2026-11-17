@@ -3,10 +3,24 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
 	"fmt"
 )
 
 func main() {
+	serve := flag.Bool("serve", false, "启动文本 HTTP 服务，监听 127.0.0.1:8093")
+	flag.Parse()
+
+	if *serve {
+		h := newTextServer()
+		h.Spin()
+		return
+	}
+	// 不混合两种入口的输出；不启动服务时保留上一节离线演示。
+	runTextDemo()
+}
+
+func runTextDemo() {
 	ctx := context.Background()
 	raw := "  你好 Go  \n\n\t学习 Go\t\n"
 

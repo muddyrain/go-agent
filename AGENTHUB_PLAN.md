@@ -90,8 +90,8 @@
 
 - 当前阶段：**二轮第三编：指标入门与 Go 语法就地巩固（先在教学服务验证）**
 - 当前路线决策：**旧一轮计划已关闭归档（`docs/archive/agenthub-plan-v1.md`）；二轮按缺口重新排课，R.1 起从标准库重走 HTTP。**
-- 已掌握（二轮）：**R.1、R.2、R.3.1、R.3.2（当前教学范围）、R.4.1、R.4.2、R.5.1、R.5.2、R.6.1、R.6.2、R.7.1、R.7.2、R.7.3.1、R.7.3.2、R.7.4、R.8.1、R.8.2、R.8.3、R.9.1、R.9.2、R.10.1、R.10.2、R.11.1、R.11.2、R.12.1、R.12.2、R.13.1、R.13.2、R.13.3、R.13.4、R.13.5、R.14.1、R.14.2、R.15.1（各自限定教学范围）**
-- 当前小节：**R.15.1 文本整理与统计核心已验收；下一小节R.15.2接HTTP请求/响应与错误映射（未开始）。R.15整体接口尚未完成；逐行整理去空行、码点计数不含换行的规则保持，不改既有示例或生产功能。**
+- 已掌握（二轮）：**R.1、R.2、R.3.1、R.3.2（当前教学范围）、R.4.1、R.4.2、R.5.1、R.5.2、R.6.1、R.6.2、R.7.1、R.7.2、R.7.3.1、R.7.3.2、R.7.4、R.8.1、R.8.2、R.8.3、R.9.1、R.9.2、R.10.1、R.10.2、R.11.1、R.11.2、R.12.1、R.12.2、R.13.1、R.13.2、R.13.3、R.13.4、R.13.5、R.14.1、R.14.2、R.15.1、R.15.2（各自限定教学范围）**
+- 当前小节：**R.15.2 HTTP请求/响应与错误映射已验收；R.15文本整理与统计的离线核心及HTTP教学接口完成。下一步先做综合调用链收口复盘，再确定后续课程；不等同二轮全部或生产功能完成。逐行整理去空行、码点计数不含换行的规则保持，不改既有示例或生产功能。**
 
 ### R.1 最小 HTTP 服务
 
@@ -679,11 +679,12 @@
 ### R.15 文本整理与统计接口（分阶段综合）
 
 - 目标已确认：提交多行文本，返回整理后内容、字符数和非空行数；逐行去首尾Unicode空白并删除空行，保留行内空白与原顺序，用换行连接；字符数按Unicode码点计数且不含连接换行，不等UTF-8字节或视觉字形数。
+- 状态：R.15.1离线核心与R.15.2 HTTP接线均已验收，已完成上述限定教学功能；不代表二轮全部验收或生产接口交付。
 - 范围与阶段：用户写核心，助手补测试/文档并集中验收；保持逐段带写与完整对照，先R.15.1离线业务核心，再接HTTP。当前不同时要求Workflow/SSE/数据库/模型或生产入口迁移；若后续封装需要接线先证明具体用途。
 
 #### R.15.1 文本整理与统计核心
 
-- 状态：已掌握（当前离线文本整理统计教学范围）；用户核心与main已保存，码点计数与continue语义补准后确认，正式测试、真实入口及计数/空行/错误身份反证通过。R.15整体HTTP接口尚未完成。
+- 状态：已掌握（当前离线文本整理统计教学范围）；用户核心与main已保存，码点计数与continue语义补准后确认，正式测试、真实入口及计数/空行/错误身份反证通过。此检查点只验收离线核心，HTTP接线另见R.15.2。
 - 用户可见目标：独立运行成功文本与全空白文本对照。输入含中文、行内空格、空行和制表符，输出整理后两行内容、字符10/非空行2；空文本显示明确提示，不混入历史输出。本小节只实现业务核心，还不是可调用的HTTP接口。
 - 文件与必要性：用户新建examples/text-from-scratch/text.go与main.go，复用根模块。processText(ctx,text)(textResult,error)只负责整理和统计、返回结果或错误，不读写HTTP、不打印、不退出进程；main演示结果与按Is分类空输入。后续HTTP复用此核心，避免终端输出与业务规则耦合；不人为预建通用文本框架或跨包工具。
 - 数据流：入口检查ctx.Err，Split(text,换行)得[]string；逐行协作检查取消、TrimSpace、空行continue，保留行append并累加RuneCountInString。结束再查ctx，保留行为空返回%w包装errEmptyText；成功Join以换行连接、Characters为各保留行码点总和、Lines为保留行数。结果局部，不共享状态，不加锁/go/WaitGroup；失败返回零值，不泄露未完成部分结果。
@@ -697,3 +698,21 @@
 - Git检查点：主题 `feat(text): 添加文本整理与码点统计核心`；仅main.go、text.go、text_test.go、根计划及examples/README.md。核对敏感内容与暂存范围，.vscode/settings.json已核对无diff、不强造修改，不push；实际哈希以Git历史为准。
 - 官方参考：https://pkg.go.dev/strings（Split/TrimSpace/Join）；https://pkg.go.dev/unicode/utf8（RuneCountInString）；接口与行为按本机标准库验证，不升级依赖。
 - 下一步：R.15.2接HTTP请求/响应与输入错误映射；不因综合课名同时堆并发、缓存、日志指标或模型。
+
+#### R.15.2 文本核心接 HTTP
+
+- 状态：已掌握（当前文本HTTP教学接线范围）；用户http.go和main.go已保存，Handler/核心职责与请求ctx传播含义确认，正式测试、实际入口和反证通过。R.15限定文本整理统计教学功能完成，不宣称二轮全部或生产完成。
+- 用户可见目标：用`go run ./examples/text-from-scratch -serve`启动本地8093，`POST /text/process`提交JSON text，得到cleaned_text、characters、lines；不加-serve仍保留R.15.1五行离线演示，两种入口输出不混合。
+- 当前只解决：新增本教学包http.go的请求/响应结构、textHandler和newTextServer；main将原离线函数体保留为runTextDemo，以已学flag.Bool/Parse选择入口。不改text.go整理规则、模块、历史示例或生产代码，不接Workflow/SSE/会话/指标/数据库，不新增通用校验框架。
+- 调用与职责：Hertz注册函数值textHandler，请求时才调用；Handler检查Content-Type、完整正文业务大小4KiB、JSON解析，再把未预整理的req.Text与本次ctx交给processText。业务空输入只由核心判定，Handler按已知错误身份映射，不复制TrimSpace/Split规则。结果通过独立HTTP结构明确字段名，不把JSON标签耦合到离线核心。
+- 错误契约：媒体类型不符415；正文超过4096字节413（恰好4096允许，计完整JSON字节，不是字符数）；语法或字段类型不适配400；缺失/空白/null按核心空文本错误映射400；取消/期限导致处理未完成映射503为本接口约定，连接已断不保证客户端收到响应；其他error服务端log详情与通用500，不Fatal/Exit。没有新增处理期限或强杀机制。
+- 已知宽松边界：沿用encoding/json.Unmarshal默认规则，不拒绝未知字段或重复字段，不自行添加非法编码检查；大小检查发生在Hertz已接收正文后，不宣称读取阶段4KiB限内存。未知路径404、错误方法405由路由负责；New显式装Recovery并启用当前netpoll断开感知，业务仍按ctx协作检查。
+- 教材预验：仅助手workspace文件列表，HTTP/原核心测试重复五次、race重复两次、vet/build与离线五行通过；四组副本反证（直接err相等、换Background、边界>=、错误JSON标签）均被发现，末尾无overlay race通过。临时二进制-serve真实200/400/415/413/405/404与错误后正常请求通过，自己的临时服务已停止；原核心/正式测试、main、模块及旧HTTP哈希未改。仅教材，不冒充用户验收或独立练习，临时证据不提交。
+- 正式测试：助手新增http_test.go共六个测试，覆盖17项媒体/大小/JSON/空输入路径、11项结果与宽松解码规则、精确三个对外键、路由与配置、已取消/过期及处理第二行取消映射503、错误后不写200、未知内部错误仅日志详情与通用500、同文新error不冒充空输入、八次混合并发及随后正常请求。内部错误Context仅测试分支注入，不代表合法Context.Err可返回任意错误，不给正式核心新增接口/可变函数/探针。旧text_test.go只改输出测试直接调用runTextDemo，main的flag由真实进程验收。
+- 正式验证：实际教学包gofmt检查、test重复十次、race重复三次、vet、临时路径build、git diff --check通过；真实go run、go run -race和普通二进制均五行stdout且stderr空，-h帮助保留-serve/8093。仅当前包，不宣称全仓库测试通过。
+- 真实HTTP：实际用户源码构建二进制-serve与实际go run -serve两种入口，成功两行/字符10/行2，空文本400、格式400、415、413、4096字节边界200、405、404及错误后正常请求通过。因8093当时已有服务，正式网络验收只用project-only地址overlay改为系统分配的临时本地端口，不改路由/业务/项目配置；默认8093由源码与正式配置测试核对，未直接启动覆盖或停止原有服务。自己的二进制及go run独立进程组均已停止，临时端口不再监听。
+- 正式反证：仅actual http.go项目overlay副本，直接err相等、替换Background、边界>=、按码点而非正文byte检查大小、错误JSON标签、删错误后return继续写200、将内部诊断发给客户端，七组均被正式测试发现。末尾无overlay race通过；用户http.go/main.go/text.go、正式tests、模块、旧Workflow/指标/泛型哈希保持；脚本/证据/二进制/overlay均在助手workspace、不提交。助手反证不是学习者独立练习。
+- 理解确认：Handler负责媒体类型/正文大小/JSON到结构体的传输适配和HTTP错误映射；文本是否整理后还有有效行由processText判断。传当前请求ctx是让核心沿调用链响应该请求取消与期限，而不只是因为入口为HTTP；换Background会脱离上游信号。无需新增重复口试。
+- Git检查点：主题`feat(text): 接入文本整理统计 HTTP 接口`；仅http.go、main.go、http_test.go、text_test.go、根计划及examples/README.md六文件，不改text.go或依赖。敏感内容与暂存范围复核，.vscode/settings.json核对无diff不强造修改，自动提交不push；实际哈希以Git历史为准。
+- 参考：https://pkg.go.dev/mime；https://pkg.go.dev/encoding/json；https://pkg.go.dev/errors；https://pkg.go.dev/context；https://pkg.go.dev/flag；https://go.dev/ref/spec；https://pkg.go.dev/github.com/cloudwego/hertz@v0.10.6/pkg/app；https://pkg.go.dev/github.com/cloudwego/hertz@v0.10.6/pkg/app/server。
+- 下一步：综合调用链收口复盘，再依据实际缺口确定后续课程；本节不追加功能、不预建抽象。
