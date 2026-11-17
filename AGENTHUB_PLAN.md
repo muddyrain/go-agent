@@ -90,8 +90,8 @@
 
 - 当前阶段：**二轮第三编：指标入门与 Go 语法就地巩固（先在教学服务验证）**
 - 当前路线决策：**旧一轮计划已关闭归档（`docs/archive/agenthub-plan-v1.md`）；二轮按缺口重新排课，R.1 起从标准库重走 HTTP。**
-- 已掌握（二轮）：**R.1、R.2、R.3.1、R.3.2（当前教学范围）、R.4.1、R.4.2、R.5.1、R.5.2、R.6.1、R.6.2、R.7.1、R.7.2、R.7.3.1、R.7.3.2、R.7.4、R.8.1、R.8.2、R.8.3、R.9.1、R.9.2、R.10.1、R.10.2、R.11.1、R.11.2、R.12.1、R.12.2、R.13.1、R.13.2、R.13.3、R.13.4、R.13.5、R.14.1、R.14.2（各自限定教学范围）**
-- 当前小节：**R.14.2 Eino泛型输入输出与闭包节点已验收；下一步确认R.15真实小功能综合任务的目标与边界（未开始）。默认仅当前Eino对照实验，旧filter、并发及生产服务保持，不提前代做综合任务。**
+- 已掌握（二轮）：**R.1、R.2、R.3.1、R.3.2（当前教学范围）、R.4.1、R.4.2、R.5.1、R.5.2、R.6.1、R.6.2、R.7.1、R.7.2、R.7.3.1、R.7.3.2、R.7.4、R.8.1、R.8.2、R.8.3、R.9.1、R.9.2、R.10.1、R.10.2、R.11.1、R.11.2、R.12.1、R.12.2、R.13.1、R.13.2、R.13.3、R.13.4、R.13.5、R.14.1、R.14.2、R.15.1（各自限定教学范围）**
+- 当前小节：**R.15.1 文本整理与统计核心已验收；下一小节R.15.2接HTTP请求/响应与错误映射（未开始）。R.15整体接口尚未完成；逐行整理去空行、码点计数不含换行的规则保持，不改既有示例或生产功能。**
 
 ### R.1 最小 HTTP 服务
 
@@ -675,3 +675,25 @@
 - Git检查点：主题 `feat(generics): 添加 Eino 泛型节点与闭包配置示例`；仅main.go、main_test.go、workflow_demo.go、workflow_demo_test.go、根计划及examples/README.md。核对敏感内容与暂存范围，.vscode/settings.json无diff、不强造修改，不push；实际哈希以Git历史为准。
 - 官方参考：https://www.cloudwego.io/docs/eino/core_modules/chain_and_graph_orchestration/workflow_orchestration_framework/；https://www.cloudwego.io/docs/eino/core_modules/components/lambda_guide/；https://pkg.go.dev/strings（Join/HasPrefix）；接口另核对本机Eino v0.9.19源码，网页不作为升级依赖理由。
 - 下一步：确认R.15真实小功能综合任务的目标与边界后再开工，不提前代做或强迫无示例独立任务。
+
+### R.15 文本整理与统计接口（分阶段综合）
+
+- 目标已确认：提交多行文本，返回整理后内容、字符数和非空行数；逐行去首尾Unicode空白并删除空行，保留行内空白与原顺序，用换行连接；字符数按Unicode码点计数且不含连接换行，不等UTF-8字节或视觉字形数。
+- 范围与阶段：用户写核心，助手补测试/文档并集中验收；保持逐段带写与完整对照，先R.15.1离线业务核心，再接HTTP。当前不同时要求Workflow/SSE/数据库/模型或生产入口迁移；若后续封装需要接线先证明具体用途。
+
+#### R.15.1 文本整理与统计核心
+
+- 状态：已掌握（当前离线文本整理统计教学范围）；用户核心与main已保存，码点计数与continue语义补准后确认，正式测试、真实入口及计数/空行/错误身份反证通过。R.15整体HTTP接口尚未完成。
+- 用户可见目标：独立运行成功文本与全空白文本对照。输入含中文、行内空格、空行和制表符，输出整理后两行内容、字符10/非空行2；空文本显示明确提示，不混入历史输出。本小节只实现业务核心，还不是可调用的HTTP接口。
+- 文件与必要性：用户新建examples/text-from-scratch/text.go与main.go，复用根模块。processText(ctx,text)(textResult,error)只负责整理和统计、返回结果或错误，不读写HTTP、不打印、不退出进程；main演示结果与按Is分类空输入。后续HTTP复用此核心，避免终端输出与业务规则耦合；不人为预建通用文本框架或跨包工具。
+- 数据流：入口检查ctx.Err，Split(text,换行)得[]string；逐行协作检查取消、TrimSpace、空行continue，保留行append并累加RuneCountInString。结束再查ctx，保留行为空返回%w包装errEmptyText；成功Join以换行连接、Characters为各保留行码点总和、Lines为保留行数。结果局部，不共享状态，不加锁/go/WaitGroup；失败返回零值，不泄露未完成部分结果。
+- 错误归属：包内单一errEmptyText由errors.New构造一次，代表核心业务规则明确的空输入，调用方用errors.Is识别而不匹配文字。%w阶段前缀process text保留空输入/取消原因；ctx取消优先于空输入，检查仅协作点不强杀或承诺严格截止。新建同文error会断身份，直接返回原错误是可行替代但少阶段信息，不把所有未来内部error都当输入错。
+- 新标准库与语法：strings.Split(s,sep)返回按分隔符拆开的切片、去分隔符且保留空片段，此处仅按LF分行；CRLF的行尾CR被TrimSpace去掉，单独CR不作为分隔规则。TrimSpace去两端Unicode空白不改行内空白，Fields会拆行内词、破坏选定规则，不替代。continue跳过当前轮剩余语句并继续下一轮，不是结束整个循环；return退出当前函数。RuneCountInString(string)返回int码点数，不是Unicode编码占用长度，也不分配完整[]rune；len(string)是UTF-8字节数，len([]string)是元素数。Join分隔符在行之间、不额外尾换行。码点不是组合字形/复杂emoji数，非法UTF-8按标准库规则计入，当前不宣称编码校验或文本规范化。
+- 教材预验：此前工作区文件列表方式规则/取消/错误链与真实五行、test/race/vet/build及计数/Trim/换行/错误身份反证通过；仅教材预验不替代正式验收，临时材料不提交。
+- 正式测试：助手新增text_test.go共七个测试；覆盖中文、CRLF、行内多空格/Tab、重复行顺序、Unicode空白、组合字形/emoji码点、开头和中途空行、单独CR不分行、重复处理幂等、空输入包装身份与阶段前缀、已取消优先、已过期限、处理行之间/返回前协作取消、八次混合成功/空输入并发独立调用与随后正常处理。取消检查点计数仅在测试专用Context，业务不加探针；main五行输出捕获测试不t.Parallel且同步返回后恢复stdout。
+- 正式验证：本教学包gofmt检查、go test -mod=readonly重复十次、go test -mod=readonly -race重复三次、go vet、临时路径go build及git diff --check通过；真实go run、go run -race及二进制均为五行，成功文本两行、字符10/行2、空输入友好提示，stderr空。验证范围仅当前文本教学包，不宣称全仓库测试完成。
+- 正式反证：仅project-only overlay实际text核心副本；len替代码点计数得18、漏逐行TrimSpace、连接换行计入得11、同文新error丢身份、continue误换return提前退出、删循环取消检查点，均被正式测试发现。最后无overlay race通过，用户核心/正式测试、模块、旧泛型及既有Workflow/HTTP/聊天Handler哈希保持，全部临时进程结束，无服务启动；临时脚本/二进制/overlay不提交，反证仅助手验证不冒充用户独立练习。
+- 理解边界：RuneCountInString是码点数量而非编码长度，len(string)是字节数量；逐条整理后的保留行计数排除连接换行，行内空白仍计。continue只跳过本轮，return终止函数；core返回数据/error而入口打印，空输入用已知错误身份识别，不按字符串匹配。概念已确认，不重复追加口试。
+- Git检查点：主题 `feat(text): 添加文本整理与码点统计核心`；仅main.go、text.go、text_test.go、根计划及examples/README.md。核对敏感内容与暂存范围，.vscode/settings.json已核对无diff、不强造修改，不push；实际哈希以Git历史为准。
+- 官方参考：https://pkg.go.dev/strings（Split/TrimSpace/Join）；https://pkg.go.dev/unicode/utf8（RuneCountInString）；接口与行为按本机标准库验证，不升级依赖。
+- 下一步：R.15.2接HTTP请求/响应与输入错误映射；不因综合课名同时堆并发、缓存、日志指标或模型。
