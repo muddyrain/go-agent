@@ -21,6 +21,8 @@ import (
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/app/server"
 	"github.com/cloudwego/hertz/pkg/protocol/sse"
+
+	"github.com/cloudwego/hertz/pkg/app/middlewares/server/recovery"
 )
 
 //go:embed web/index.html
@@ -114,10 +116,13 @@ func NewServer(
 	documentStore *knowledge.DocumentStore,
 	proposalWorkflow compose.Runnable[techproposal.ProposalRequest, techproposal.ProposalResult],
 ) *server.Hertz {
-	h := server.Default(server.WithHostPorts(address))
 
-	// 注册请求日志中间件：所有请求都会先经过这里
-	h.Use(requestLogger())
+	metrics := newRequestMetrics()
+	h := server.New(server.WithHostPorts(address))
+
+	// 计数在Recovery外层，panic恢复为500后仍能更新指标。
+	h.Use(metrics.middleware, recovery.Recovery(), requestLogger())
+	h.GET("/metrics", metrics.handler)
 
 	h.GET("/", indexHandler)
 

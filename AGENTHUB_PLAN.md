@@ -88,10 +88,10 @@
 
 ## 7. 当前学习位置
 
-- 当前阶段：**二轮第三编：指标入门与 Go 语法就地巩固（先在教学服务验证）**
+- 当前阶段：**二轮限定教学小节完成后的正式主线衔接：I.6.1 HTTP请求计数与指标暴露**
 - 当前路线决策：**旧一轮计划已关闭归档（`docs/archive/agenthub-plan-v1.md`）；二轮按缺口重新排课，R.1 起从标准库重走 HTTP。**
 - 已掌握（二轮）：**R.1、R.2、R.3.1、R.3.2（当前教学范围）、R.4.1、R.4.2、R.5.1、R.5.2、R.6.1、R.6.2、R.7.1、R.7.2、R.7.3.1、R.7.3.2、R.7.4、R.8.1、R.8.2、R.8.3、R.9.1、R.9.2、R.10.1、R.10.2、R.11.1、R.11.2、R.12.1、R.12.2、R.13.1、R.13.2、R.13.3、R.13.4、R.13.5、R.14.1、R.14.2、R.15.1、R.15.2（各自限定教学范围）**
-- 当前小节：**R.15.2 HTTP请求/响应与错误映射已验收；R.15文本整理与统计的离线核心及HTTP教学接口完成。下一步先做综合调用链收口复盘，再确定后续课程；不等同二轮全部或生产功能完成。逐行整理去空行、码点计数不含换行的规则保持，不改既有示例或生产功能。**
+- 当前小节：**I.6.1正式HTTP服务的POST /tech-proposal请求Counter与GET /metrics已验收；下一小节I.6.2正式耗时Histogram未开始，I.6整体尚未完成。R.15文本整理统计教学功能已完成并复盘；不把示例迁为生产功能，不同时加监控部署或改其他业务。根计划仍是唯一进度入口，旧一轮归档不重新打开。**
 
 ### R.1 最小 HTTP 服务
 
@@ -716,3 +716,25 @@
 - Git检查点：主题`feat(text): 接入文本整理统计 HTTP 接口`；仅http.go、main.go、http_test.go、text_test.go、根计划及examples/README.md六文件，不改text.go或依赖。敏感内容与暂存范围复核，.vscode/settings.json核对无diff不强造修改，自动提交不push；实际哈希以Git历史为准。
 - 参考：https://pkg.go.dev/mime；https://pkg.go.dev/encoding/json；https://pkg.go.dev/errors；https://pkg.go.dev/context；https://pkg.go.dev/flag；https://go.dev/ref/spec；https://pkg.go.dev/github.com/cloudwego/hertz@v0.10.6/pkg/app；https://pkg.go.dev/github.com/cloudwego/hertz@v0.10.6/pkg/app/server。
 - 下一步：综合调用链收口复盘，再依据实际缺口确定后续课程；本节不追加功能、不预建抽象。
+
+## 8. 正式主线衔接（旧一轮存档保持关闭）
+
+### I.6.1 正式HTTP请求计数与指标暴露
+
+- 状态：已掌握（当前正式请求计数与指标暴露范围）；用户metrics.go与server.go已保存且未代改，正式测试/运行验证、指标对象关系与Recovery顺序理解确认通过。R.11仅教学Counter/Histogram通过，不代替本主线验收；I.6.2尚未开始，I.6整体未完成。
+- 当前现象与目标：internal/httpapi.NewServer有请求日志但没有/metrics；本节新增GET /metrics，展示正式POST /tech-proposal按status分组的进程内累计处理次数。只从已有端点观察指标，不新增业务或修改Eino生成结果；不同时补Histogram、Gauge、Prometheus服务/Grafana/远程部署。
+- 实际启动链：cmd/agenthub/main.go的run组装模型/MCP/数据库/迁移/会话，serve分支调用httpapi.Run→NewServer；正式端口取配置默认8080，非教学8092/8093。本节不直接执行带外部副作用的run；构建正式二进制，核心路由用同一NewServer和本地Workflow替身、随机端口验证。未读取.env或调用外部模型/知识库。
+- 用户核心：新增internal/httpapi/metrics.go包含requestMetrics、newRequestMetrics、middleware和handler；仅修改server.go的recovery导入和NewServer顶部组装，保留函数签名、配置、全部路由、请求日志与业务响应，模型生成仍用既有Eino。每服务创建一次Registry，middleware与/metrics绑定同一对象，不使用全局Registry，不从examples或自研Runtime导入。
+- 接线必要性：旧server.Default在最外层自动安装Recovery；要在Next返回后记录恢复500，改为同参数server.New并显式Use(metrics.middleware,recovery.Recovery(),requestLogger())。只有计数层新增，Recovery和日志的相对内外层保持；不顺带重写requestLogger，不承诺panic也打印其Next后日志。
+- 计数口径：agenthub_proposal_requests_total只有status标签，只计POST且FullPath匹配/tech-proposal，下游返回后Inc。已有成功200、输入400、Workflow失败502保持；普通panic由Recovery改500后计数。GET /metrics、页面、聊天/导入、未知路径/错误方法不计；不是所有HTTP请求/模型调用数/客户端接收保证。Counter新标签第一次更新才展示，服务重建或重启重置，读取不清空，labels不放task/session/id等高基数内容。
+- 暴露契约：Gather本Registry的MetricFamily，bytes.Buffer中由官方expfmt完整编码后Data返回text/plain; version=0.0.4; charset=utf-8；Gather/编码失败通用500并只日志详情，不输出部分成功。复用已学明确流程，不预建泛化指标平台或net/http适配器。
+- 教材预验：workspace项目only overlay替换server.go并虚拟新增metrics.go/metrics_test.go；选定六个TestProductionMetrics重复五次/race两次/vet/正式cmd构建与真实NewServer随机端口HTTP通过，覆盖200/400/502/恢复500、排除无关请求、两个服务独立Registry、24并发、坏Collector通用500。反序Recovery、去Inc、去筛选、每请求新建指标对象四反证均被发现，末尾race通过。原正式server/入口/Handler、模块、教学示例哈希未改；自己的测试服务关闭并等待Run退出，不跑会建表/清库的旧数据库测试。不是用户正式验收或独立练习证据，临时文件不提交。
+- 正式测试：助手新增metrics_test.go六个测试，直接经过实际NewServer/正式Handler与本地Workflow替身，覆盖200/400/502计数、Recovery恢复500后继续统计、排除/metrics/页面/聊天/文档导入/未知路由/错误方法、各服务独立Registry、24次并发、Gather故障通用500与服务端日志、随机端口真实HTTP。无真实模型/工具/数据库访问，不调用会建表清库的既有数据库测试。
+- 正式验证：本节TestProductionMetrics重复十次、race重复三次、vet、正式cmd/agenthub构建及独立测试二进制的真实HTTP均通过；随机端口200/400/502返回与随后/metrics各组1次核对，自己的测试服务Shutdown后等待Run返回。仅本节范围，不宣称全项目测试或带模型/数据库正式启动入口完成。
+- 正式反证：项目only actual metrics/server副本overlay，Recovery顺序反转、去Inc、去目标筛选、每请求创建新指标、漏/metrics路由、泄露Gather诊断六组全部被正式测试发现，末尾无overlay race通过。用户metrics.go/server.go、正式测试、应用入口/既有Handler/模块与教学示例哈希保持；临时脚本/二进制/overlay/证据不提交，不冒充学习者独立练习。
+- 测试收尾修正：首次正式真实网络测试发现h.Close返回context deadline exceeded，原因是当前netpoll Close以零期限执行Shutdown；助手只修改测试收尾为带3秒期限的Shutdown并等待Run返回，未忽略关闭错误、未改用户核心或依赖。单独三次和最终完整本节测试/race均通过，既有服务未操作。
+- 理解确认：不是服务订阅外部监控；每个NewServer创建一次指标对象，全局中间件筛选目标POST后更新同一Counter，GET /metrics读取同一Registry。metrics在Recovery外层，内层恢复后外层能执行Next后计数；顺序反转时panic展开已退出计数函数，恢复不返回原panic位置续跑。漏计根因是调用栈展开，而不是响应发送拦掉计数。确认后不再追加重复口试。
+- Git检查点：主题`feat(metrics): 暴露正式技术方案请求计数`；仅internal/httpapi/metrics.go、server.go、metrics_test.go、根README.md与AGENTHUB_PLAN.md五文件。提交前敏感内容与暂存范围复核，.vscode/settings.json核对无diff、不强造修改；不push。实际哈希以Git历史为准。
+- 最终复核：正式证据哈希与当前源码一致；本节race再次通过、vet与正式应用构建通过。只构建cmd/agenthub，未执行带模型/MCP/数据库/迁移的正式run；既有服务不动。
+- 参考：https://pkg.go.dev/github.com/prometheus/client_golang@v1.23.2/prometheus；https://pkg.go.dev/github.com/prometheus/common@v0.66.1/expfmt；https://pkg.go.dev/github.com/cloudwego/hertz@v0.10.6/pkg/app；https://pkg.go.dev/github.com/cloudwego/hertz@v0.10.6/pkg/app/server；https://prometheus.io/docs/concepts/metric_types/。
+- 下一步：I.6.2补正式耗时Histogram（未开始）；保持当前请求口径，不把I.6整体称已完成。

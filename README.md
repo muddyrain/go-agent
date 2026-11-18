@@ -10,7 +10,35 @@ AgentHub 是一个用于学习企业级 Go 服务与 AI Agent 系统设计的渐
 go run ./cmd/agenthub
 ```
 
-当前 CLI 支持连续多轮输入和 `/tools` 工具目录命令，并同时接入本地工具与多个真实 MCP Server：受限的 `read_project_file` 可按需读取项目根目录内的常见 UTF-8 文本文件，绝对路径、目录穿越、符号链接逃逸、`.env` 和超过 64 KiB 的文件会被拒绝；`calculator` 与 `accounting` 两个独立 stdio MCP Server 都提供远程 `add_numbers`，AgentHub 通过 `calculator__add_numbers` 和 `accounting__add_numbers` 命名空间避免同名冲突。MCP Manager 根据可读的 Server 配置建立多个 Session，Eino Adapter 负责工具发现与远程调用，工具目录统一展示工具来源、所属 Server、启用状态、描述与参数 Schema。HTTP/SSE 和持久化将在后续课程实现。详细路线见 [`AGENTHUB_PLAN.md`](AGENTHUB_PLAN.md)。
+当前 CLI 支持连续多轮输入和 `/tools` 工具目录命令，并同时接入本地工具与多个真实 MCP Server：受限的 `read_project_file` 可按需读取项目根目录内的常见 UTF-8 文本文件，绝对路径、目录穿越、符号链接逃逸、`.env` 和超过 64 KiB 的文件会被拒绝；`calculator` 与 `accounting` 两个独立 stdio MCP Server 都提供远程 `add_numbers`，AgentHub 通过 `calculator__add_numbers` 和 `accounting__add_numbers` 命名空间避免同名冲突。MCP Manager 根据可读的 Server 配置建立多个 Session，Eino Adapter 负责工具发现与远程调用，工具目录统一展示工具来源、所属 Server、启用状态、描述与参数 Schema。HTTP/SSE、会话持久化等正式能力及其验收范围以根学习计划为准。详细路线见 [`AGENTHUB_PLAN.md`](AGENTHUB_PLAN.md)。
+
+## 正式 HTTP 请求指标（I.6.1）
+
+在现有模型与数据库配置满足启动要求时，运行正式 HTTP 入口：
+
+```bash
+go run ./cmd/agenthub serve
+```
+
+`GET /metrics` 暴露 `agenthub_proposal_requests_total`，只统计匹配的 `POST /tech-proposal`，按最终 `status` 分组。原业务成功 200、输入错误 400、Workflow 错误 502 保持；普通 panic 经内层 Recovery 恢复为 500 后也计数。每个服务创建自己的 Registry；读取不清空，服务重建或重启重新累计。页面、聊天、导入、未知路径、错误方法和指标查询不计入此 Counter，指标不等同模型成功次数或客户端已接收次数。
+
+默认端口为 8080；如设置了 `AGENTHUB_HTTP_PORT`，请使用实际配置端口。以下空任务请求不会执行 Workflow，但启动程序仍沿用已有模型、MCP、数据库和迁移流程：
+
+```bash
+curl -i http://127.0.0.1:8080/tech-proposal \
+  -H 'Content-Type: application/json' \
+  --data-binary '{}'
+curl -sS http://127.0.0.1:8080/metrics
+```
+
+新的服务仅处理这一条目标请求后，指标含 `agenthub_proposal_requests_total{status="400"} 1`；尚未访问任何标签组时正文可能为空。暴露格式为 Prometheus 文本格式，未接外部监控平台；正式耗时 Histogram（I.6.2）尚未实现。
+
+本节可离线验证，不调用模型、数据库或迁移；选定测试使用正式 `NewServer` 与本地 Workflow 替身，包含随机端口真实 HTTP、Recovery、并发及故障 Collector。不要将选定测试通过理解为全项目数据库测试通过。
+
+```bash
+go test ./internal/httpapi -run '^TestProductionMetrics' -count=1
+go test -race ./internal/httpapi -run '^TestProductionMetrics' -count=1
+```
 
 ## 本地模型配置
 
