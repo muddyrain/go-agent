@@ -88,10 +88,10 @@
 
 ## 7. 当前学习位置
 
-- 当前阶段：**二轮限定教学小节完成后的正式主线衔接：I.6.1 HTTP请求计数与指标暴露**
+- 当前阶段：**正式指标限定范围已收口；后续转入会话业务流程与服务端职责划分**
 - 当前路线决策：**旧一轮计划已关闭归档（`docs/archive/agenthub-plan-v1.md`）；二轮按缺口重新排课，R.1 起从标准库重走 HTTP。**
 - 已掌握（二轮）：**R.1、R.2、R.3.1、R.3.2（当前教学范围）、R.4.1、R.4.2、R.5.1、R.5.2、R.6.1、R.6.2、R.7.1、R.7.2、R.7.3.1、R.7.3.2、R.7.4、R.8.1、R.8.2、R.8.3、R.9.1、R.9.2、R.10.1、R.10.2、R.11.1、R.11.2、R.12.1、R.12.2、R.13.1、R.13.2、R.13.3、R.13.4、R.13.5、R.14.1、R.14.2、R.15.1、R.15.2（各自限定教学范围）**
-- 当前小节：**I.6.1正式HTTP服务的POST /tech-proposal请求Counter与GET /metrics已验收；下一小节I.6.2正式耗时Histogram未开始，I.6整体尚未完成。R.15文本整理统计教学功能已完成并复盘；不把示例迁为生产功能，不同时加监控部署或改其他业务。根计划仍是唯一进度入口，旧一轮归档不重新打开。**
+- 当前小节：**I.6.2正式耗时Histogram已保存并通过正式验收，I.6.1—I.6.2限定指标能力收口；不延伸为监控部署或追加指标课程。下一节建议围绕“查询会话历史”学习HTTP适配、会话用例与数据访问职责，具体契约待下一节确认，尚未实现。根计划仍是唯一进度入口，旧一轮归档保持关闭。**
 
 ### R.1 最小 HTTP 服务
 
@@ -721,7 +721,7 @@
 
 ### I.6.1 正式HTTP请求计数与指标暴露
 
-- 状态：已掌握（当前正式请求计数与指标暴露范围）；用户metrics.go与server.go已保存且未代改，正式测试/运行验证、指标对象关系与Recovery顺序理解确认通过。R.11仅教学Counter/Histogram通过，不代替本主线验收；I.6.2尚未开始，I.6整体未完成。
+- 状态：已掌握（当前正式请求计数与指标暴露范围）；用户metrics.go与server.go已保存且未代改，正式测试/运行验证、指标对象关系与Recovery顺序理解确认通过。R.11仅教学Counter/Histogram通过，不代替本主线验收；I.6.2已完成，I.6.1—I.6.2限定指标范围收口，不代表外部监控部署完成。
 - 当前现象与目标：internal/httpapi.NewServer有请求日志但没有/metrics；本节新增GET /metrics，展示正式POST /tech-proposal按status分组的进程内累计处理次数。只从已有端点观察指标，不新增业务或修改Eino生成结果；不同时补Histogram、Gauge、Prometheus服务/Grafana/远程部署。
 - 实际启动链：cmd/agenthub/main.go的run组装模型/MCP/数据库/迁移/会话，serve分支调用httpapi.Run→NewServer；正式端口取配置默认8080，非教学8092/8093。本节不直接执行带外部副作用的run；构建正式二进制，核心路由用同一NewServer和本地Workflow替身、随机端口验证。未读取.env或调用外部模型/知识库。
 - 用户核心：新增internal/httpapi/metrics.go包含requestMetrics、newRequestMetrics、middleware和handler；仅修改server.go的recovery导入和NewServer顶部组装，保留函数签名、配置、全部路由、请求日志与业务响应，模型生成仍用既有Eino。每服务创建一次Registry，middleware与/metrics绑定同一对象，不使用全局Registry，不从examples或自研Runtime导入。
@@ -737,4 +737,20 @@
 - Git检查点：主题`feat(metrics): 暴露正式技术方案请求计数`；仅internal/httpapi/metrics.go、server.go、metrics_test.go、根README.md与AGENTHUB_PLAN.md五文件。提交前敏感内容与暂存范围复核，.vscode/settings.json核对无diff、不强造修改；不push。实际哈希以Git历史为准。
 - 最终复核：正式证据哈希与当前源码一致；本节race再次通过、vet与正式应用构建通过。只构建cmd/agenthub，未执行带模型/MCP/数据库/迁移的正式run；既有服务不动。
 - 参考：https://pkg.go.dev/github.com/prometheus/client_golang@v1.23.2/prometheus；https://pkg.go.dev/github.com/prometheus/common@v0.66.1/expfmt；https://pkg.go.dev/github.com/cloudwego/hertz@v0.10.6/pkg/app；https://pkg.go.dev/github.com/cloudwego/hertz@v0.10.6/pkg/app/server；https://prometheus.io/docs/concepts/metric_types/。
-- 下一步：I.6.2补正式耗时Histogram（未开始）；保持当前请求口径，不把I.6整体称已完成。
+- 下一步：I.6.2正式耗时Histogram已完成；保持当前请求口径，限定指标能力收口。
+
+### I.6.2 正式HTTP请求耗时Histogram
+
+- 状态：已掌握（本节限定耗时指标范围）；用户核心已保存且未代改，正式测试、运行与检查点验收通过。沿用R.11已确认的计时与累计桶理解，本节实现正确，不追加重复监控口试；I.6.1—I.6.2限定能力收口。
+- 用户可见目标：在现有GET /metrics中新增agenthub_proposal_request_duration_seconds的累计bucket、count和sum；Count表示已观察目标请求次数，Sum为秒单位耗时总和，桶表示小于等于边界的累计次数，不是逐请求明细或按耗时创建新族。
+- 用户核心与边界：只改internal/httpapi/metrics.go，增加time导入、无标签prometheus.Histogram字段、构造/同Registry注册，以及Next前time.Now、Next后Since(...).Seconds、目标筛选后Observe。server.go接线、Counter及status标签、Handler编码、正式业务响应、入口、配置/依赖和历史示例保持；不额外封装计时器，不给业务加Sleep，不重复讲Recovery或创建新路由。
+- 测量范围：metrics.middleware本次调用从Next前到Next刚返回之间的下游处理，含Recovery/请求日志/Handler，普通200400502及恢复500均观察一次；不包含正文读取之前的完整网络过程、完整客户端往返，也不是单独模型耗时或指标更新耗时。每请求started/elapsed局部，不共享时间戳；取消不额外分类或设置新期限。
+- 初始桶：秒单位0.001、0.01、0.1、1、5、10、30；在已学毫秒桶基础增加较长Workflow观察范围，未用真实模型性能定标，不宣称SLO。边界严格递增且含等号，+Inf由库自动补；无标签Histogram而非HistogramVec，不增加任务/session等高基数标签。
+- 首见/复用语法：time.Now返回Time，Since返回Duration，Seconds返回float64秒数；不能直接float64(Duration)当秒，也不拿Milliseconds整数替代而不换算。Histogram是库接口，NewHistogram返回实现对象，Observe(float64)记录一次样本并更新匹配的累计桶/count/sum，不自动打印或计时。MustRegister(requests,duration)可变参数同表注册，返回结构体保存同一duration对象供请求更新。
+- 测试兼容：无标签Histogram刚注册即可暴露零桶/count/sum，原I.6.1测试不能再要求整个/metrics正文为空。用户保存后由助手把该断言改为Counter未出现任何标签组并检查Histogram零值，保留旧计数验收，不为了旧测试删新指标。默认Query不计入样本。
+- 教材预验：助手workspace项目only overlay新metrics、兼容旧metrics_test及虚拟新增duration_test，九个指标相关测试重复五次/race两次/vet/正式应用构建通过；HTTP正文独立解析Histogram类型/无标签/七有限桶与+Inf、秒样本精确边界/长耗时样本、实例独立、正式200400502/恢复500/排除无关路径、24并发和真实NewServer本地替身随机端口HTTP通过。synctest内仅测试下游20ms并断言0.02秒，不给用户业务加延迟。纳秒当秒、漏Observe、漏注册、在Next前算完耗时、观察无关请求五反证均被发现，末尾race通过。原metrics/server/tests、入口和模块哈希保持，自有测试服务已Shutdown并等待Run返回；未执行真实模型/MCP/数据库/迁移，不冒充用户正式验收或独立练习。
+- 正式测试与验证：助手新增duration_test.go三个测试，调整metrics_test.go两个初始正文空断言，并补真实HTTP观察次数断言。实际用户metrics.go下九个指标相关测试重复十次、race重复三次、vet、正式cmd/agenthub构建以及独立测试二进制的真实NewServer随机端口HTTP均通过；覆盖秒单位/精确边界/长样本、累计桶/count/sum、实例独立、读取不更新、200400502及恢复500、排除无关请求、24并发。正式应用仅构建，不执行真实模型/MCP/数据库/迁移；未跑会建表清库的旧DB测试。
+- 正式反证与保护：基于实际用户源码的project-only overlay，纳秒当秒、漏Observe、漏注册、Next前算完耗时、观察无关请求五组错误均被正式测试发现，末尾无overlay race通过。用户核心、server.go、会话与业务入口、模块哈希保持；自有网络测试服务Shutdown并等Run返回，既有服务未动，不将助手反证称为学习者独立练习。
+- Git检查点：主题`feat(metrics): 记录正式技术方案请求耗时`；仅internal/httpapi/metrics.go、metrics_test.go、duration_test.go、README.md与AGENTHUB_PLAN.md。提交前复核敏感内容和暂存范围，.vscode/settings.json无diff、不强造修改；不push，临时脚本/二进制/overlay/证据不提交，实际哈希以Git历史为准。
+- 参考：https://pkg.go.dev/time；https://pkg.go.dev/github.com/prometheus/client_golang@v1.23.2/prometheus；https://prometheus.io/docs/concepts/metric_types/。
+- 下一步：转入业务流程与服务端职责划分。建议以“查询会话历史”作为下一可见目标，先明确已有会话/不存在/存储失败的不同结果，再就地说明Handler、SessionManager与Repository的责任；不先搭通用分层框架、不机械搬目录，也不继续追加指标种类或监控部署。具体新业务课的契约与代码尚未开始。

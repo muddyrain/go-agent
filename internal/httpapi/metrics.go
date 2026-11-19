@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/prometheus/client_golang/prometheus"
@@ -16,6 +17,7 @@ import (
 type requestMetrics struct {
 	registry *prometheus.Registry
 	requests *prometheus.CounterVec
+	duration prometheus.Histogram
 }
 
 func newRequestMetrics() *requestMetrics {
@@ -27,18 +29,28 @@ func newRequestMetrics() *requestMetrics {
 		},
 		[]string{"status"},
 	)
-	registry.MustRegister(requests)
-	return &requestMetrics{registry: registry, requests: requests}
+	duration := prometheus.NewHistogram(prometheus.HistogramOpts{
+		Name: "agenthub_proposal_request_duration_seconds",
+		Help: "Downstream processing duration of POST /tech-proposal in seconds, including error responses.",
+		// 初始观察边界，单位为秒；包含较长Workflow耗时，不代表性能目标。
+		Buckets: []float64{0.001, 0.01, 0.1, 1, 5, 10, 30},
+	})
+	registry.MustRegister(requests, duration)
+	return &requestMetrics{registry: registry, requests: requests, duration: duration}
 }
 
 func (m *requestMetrics) middleware(ctx context.Context, c *app.RequestContext) {
+	started := time.Now()
 	// 放在Recovery外层：下游普通返回或恢复panic后，再读取最终响应状态。
 	c.Next(ctx)
+	elapsed := time.Since(started).Seconds()
 	if string(c.Method()) != http.MethodPost || c.FullPath() != "/tech-proposal" {
 		return
 	}
 	// 只统计匹配端点的处理次数；不是模型成功次数，也不保证客户端已收到。
 	m.requests.WithLabelValues(strconv.Itoa(c.Response.StatusCode())).Inc()
+	// 每个目标请求只观察一次下游处理耗时，不含完整网络往返或指标更新。
+	m.duration.Observe(elapsed)
 }
 
 func (m *requestMetrics) handler(_ context.Context, c *app.RequestContext) {

@@ -59,8 +59,9 @@ func productionMetricsRead(t *testing.T, h *server.Hertz) string {
 
 func TestProductionMetricsResultsAndExclusions(t *testing.T) {
 	h := productionMetricsTestServer()
-	if got := productionMetricsRead(t, h); got != "" {
-		t.Fatalf("fresh metrics=%q", got)
+	// 新Histogram会暴露零值；这里仅断言Counter尚无标签组。
+	if got := productionMetricsRead(t, h); strings.Contains(got, "agenthub_proposal_requests_total{") {
+		t.Fatalf("fresh counter has samples=%q", got)
 	}
 	for _, tc := range []struct {
 		body   string
@@ -118,8 +119,8 @@ func TestProductionMetricsRecoveryCount(t *testing.T) {
 func TestProductionMetricsIndependentServers(t *testing.T) {
 	a, b := productionMetricsTestServer(), productionMetricsTestServer()
 	productionMetricsPost(a, "/tech-proposal", `{"task":"A"}`)
-	if got := productionMetricsRead(t, b); got != "" {
-		t.Fatalf("shared registry=%q", got)
+	if got := productionMetricsRead(t, b); strings.Contains(got, "agenthub_proposal_requests_total{") {
+		t.Fatalf("shared counter=%q", got)
 	}
 	if got := productionMetricsRead(t, a); !strings.Contains(got, "status=\"200\"} 1\n") {
 		t.Fatalf("a=%q", got)
@@ -252,6 +253,9 @@ func TestProductionMetricsRealHTTP(t *testing.T) {
 	resp.Body.Close()
 	if err != nil || resp.StatusCode != 200 || resp.Header.Get("Content-Type") != "text/plain; version=0.0.4; charset=utf-8" {
 		t.Fatalf("status=%d body=%q err=%v", resp.StatusCode, data, err)
+	}
+	if got := readProductionDuration(t, h); got.GetSampleCount() != 3 {
+		t.Fatalf("real HTTP duration sample count=%d", got.GetSampleCount())
 	}
 	for _, status := range []string{"200", "400", "502"} {
 		if !strings.Contains(string(data), "agenthub_proposal_requests_total{status=\""+status+"\"} 1\n") {
